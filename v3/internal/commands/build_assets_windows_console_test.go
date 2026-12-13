@@ -11,7 +11,7 @@ func TestWindowsTaskfileUsesConsoleSubsystem(t *testing.T) {
 		t.Fatal(err)
 	}
 	taskfile := string(data)
-	if !strings.Contains(taskfile, `-H console`) {
+	if !strings.Contains(taskfile, `-H windows`) {
 		t.Fatal("Windows production BUILD_FLAGS must use the console subsystem")
 	}
 	if strings.Contains(taskfile, `-H windowsgui`) {
