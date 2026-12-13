@@ -45,7 +45,11 @@ func (w *windowsWebviewWindow) dispatchNavigationEvent(kind NavigationEventKind,
 	if kind == NavigationNewWindow {
 		category = "new-window"
 	}
-	key := navigationEventKey{category: category, uri: uri, origin: origin, id: navigationID}
+	keyID := navigationID
+	if category == "external" {
+		keyID = 0
+	}
+	key := navigationEventKey{category: category, uri: uri, origin: origin, id: keyID}
 
 	w.navigationEventsMu.Lock()
 	if w.navigationEvents == nil {
