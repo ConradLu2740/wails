@@ -47,6 +47,7 @@ type linuxWebviewWindow struct {
 	moveDebouncer     func(func())
 	resizeDebouncer   func(func())
 	ignoreMouseEvents bool
+	navigation        *navigationGuard
 }
 
 type linuxWindowState struct {
@@ -204,6 +205,7 @@ func newWindowImpl(parent *WebviewWindow) *linuxWebviewWindow {
 	result := &linuxWebviewWindow{
 		application: getNativeApplication().application,
 		parent:      parent,
+		navigation:  newNavigationGuard("", parent.ID(), parent.options.NavigationHandler),
 		//		menubar:     menubar,
 	}
 	return result

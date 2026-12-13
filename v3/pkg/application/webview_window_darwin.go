@@ -1163,8 +1163,9 @@ import (
 )
 
 type macosWebviewWindow struct {
-	nsWindow unsafe.Pointer
-	parent   *WebviewWindow
+	nsWindow   unsafe.Pointer
+	parent     *WebviewWindow
+	navigation *navigationGuard
 }
 
 func (w *macosWebviewWindow) handleKeyEvent(acceleratorString string) {
@@ -1456,6 +1457,9 @@ func (w *macosWebviewWindow) execJSDragOver(buffer []byte) {
 }
 
 func (w *macosWebviewWindow) setURL(uri string) {
+	if w.navigation != nil && w.parent.options.HTML == "" {
+		w.navigation.setStartURL(uri)
+	}
 	C.navigationLoadURL(w.nsWindow, C.CString(uri))
 }
 
@@ -1465,7 +1469,8 @@ func (w *macosWebviewWindow) setAlwaysOnTop(alwaysOnTop bool) {
 
 func newWindowImpl(parent *WebviewWindow) *macosWebviewWindow {
 	result := &macosWebviewWindow{
-		parent: parent,
+		parent:     parent,
+		navigation: newNavigationGuard("", parent.ID(), parent.options.NavigationHandler),
 	}
 	result.parent.RegisterHook(events.Mac.WebViewDidFinishNavigation, func(event *WindowEvent) {
 		// Inject runtime core

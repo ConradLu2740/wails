@@ -3,19 +3,10 @@
 package application
 
 import (
-	"net/url"
-	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/internal/webview2/pkg/edge"
 )
-
-type navigationEventKey struct {
-	category string
-	uri      string
-	origin   string
-	id       uint64
-}
 
 func (w *windowsWebviewWindow) newWindowRequested(sender *edge.ICoreWebView2, args *edge.ICoreWebView2NewWindowRequestedEventArgs) {
 	_ = args.PutHandled(true)
@@ -82,36 +73,4 @@ func (w *windowsWebviewWindow) dispatchNavigationEvent(kind NavigationEventKind,
 	InvokeAsync(func() {
 		handler(event)
 	})
-}
-
-func sameOriginTuple(expected, actual string) bool {
-	expectedURL, err := url.Parse(expected)
-	if err != nil {
-		return false
-	}
-	actualURL, err := url.Parse(actual)
-	if err != nil {
-		return false
-	}
-	if !strings.EqualFold(expectedURL.Scheme, actualURL.Scheme) || !strings.EqualFold(expectedURL.Hostname(), actualURL.Hostname()) {
-		return false
-	}
-	if actualURL.User != nil {
-		return false
-	}
-	return effectivePort(expectedURL) == effectivePort(actualURL)
-}
-
-func effectivePort(parsed *url.URL) string {
-	if port := parsed.Port(); port != "" {
-		return port
-	}
-	switch strings.ToLower(parsed.Scheme) {
-	case "http":
-		return "80"
-	case "https":
-		return "443"
-	default:
-		return ""
-	}
 }

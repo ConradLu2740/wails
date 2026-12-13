@@ -1514,6 +1514,9 @@ func (w *linuxWebviewWindow) reload() {
 }
 
 func (w *linuxWebviewWindow) setURL(uri string) {
+	if w.navigation != nil && w.parent.options.HTML == "" {
+		w.navigation.setStartURL(uri)
+	}
 	target := C.CString(uri)
 	C.webkit_web_view_load_uri(w.webKitWebView(), target)
 	C.free(unsafe.Pointer(target))
@@ -1577,6 +1580,8 @@ func (w *linuxWebviewWindow) setupSignalHandlers(emit func(e events.WindowEventT
 
 	wv := unsafe.Pointer(w.webview)
 	C.signal_connect(wv, c.String("load-changed"), C.handleLoadChanged, winID)
+	C.signal_connect(wv, c.String("decide-policy"), C.handleNavigationPolicy, winID)
+	C.signal_connect(wv, c.String("create"), C.handleWebViewCreate, winID)
 	C.signal_connect(wv, c.String("permission-request"), C.handlePermissionRequest, winID)
 
 	contentManager := C.webkit_web_view_get_user_content_manager(w.webKitWebView())

@@ -1006,6 +1006,36 @@ BOOL dispatchKeyEquivalent(NSEvent* event, NSWindow* window) {
     bool needVideo = type == WKMediaCaptureTypeCamera || type == WKMediaCaptureTypeCameraAndMicrophone;
     decisionHandler((WKPermissionDecision)resolveMediaCapturePermission(self.windowId, needAudio, needVideo));
 }
+
+- (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
+    NSString *uri = navigationAction.request.URL.absoluteString ?: @"";
+    if (navigationAllowed(self.windowId, uri.UTF8String)) {
+        decisionHandler(WKNavigationActionPolicyAllow);
+        return;
+    }
+    decisionHandler(WKNavigationActionPolicyCancel);
+    NSString *origin = navigationAction.sourceFrame.request.URL.absoluteString ?: @"";
+    NSString *scheme = navigationAction.request.URL.scheme.lowercaseString ?: @"";
+    int kind = 0;
+    if (navigationAction.targetFrame == nil) {
+        kind = 1;
+    } else if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"] && ![scheme isEqualToString:@"wails"]) {
+        kind = 2;
+    }
+    dispatchPlatformNavigation(self.windowId, uri.UTF8String, origin.UTF8String, kind);
+}
+
+- (WKWebView *)webView:(WKWebView *)webView createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration forNavigationAction:(WKNavigationAction *)navigationAction windowFeatures:(WKWindowFeatures *)windowFeatures completionHandler:(void (^)(WKWebView * _Nullable))completionHandler {
+    WKWebView *result = nil;
+    completionHandler(result);
+    NSString *uri = navigationAction.request.URL.absoluteString ?: @"";
+    if (uri.length == 0) {
+        return nil;
+    }
+    NSString *origin = navigationAction.sourceFrame.request.URL.absoluteString ?: @"";
+    dispatchPlatformNavigation(self.windowId, uri.UTF8String, origin.UTF8String, 1);
+    return nil;
+}
 @end
 void windowSetScreen(void* window, void* screen, int yOffset) {
     NSWindow* nsWindow = (NSWindow*)window;

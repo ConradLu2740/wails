@@ -24,6 +24,8 @@ import (
 #include <stdio.h>
 #include <limits.h>
 #include <stdint.h>
+extern gboolean handleNavigationPolicy(WebKitWebView*, WebKitPolicyDecision*, uintptr_t);
+extern WebKitWebView* handleWebViewCreate(WebKitWebView*, WebKitNavigationAction*, uintptr_t);
 // Use NON_UNIQUE to allow multiple instances of the application to run.
 // This matches the behavior of gtk_init/gtk_main used in v2.
 #define APPLICATION_DEFAULT_FLAGS G_APPLICATION_NON_UNIQUE
@@ -1805,6 +1807,9 @@ func (w *linuxWebviewWindow) setTransparent() {
 }
 
 func (w *linuxWebviewWindow) setURL(uri string) {
+	if w.navigation != nil && w.parent.options.HTML == "" {
+		w.navigation.setStartURL(uri)
+	}
 	target := C.CString(uri)
 	C.webkit_web_view_load_uri(w.webKitWebView(), target)
 	C.free(unsafe.Pointer(target))
@@ -1917,6 +1922,8 @@ func (w *linuxWebviewWindow) setupSignalHandlers(emit func(e events.WindowEventT
 	C.signal_connect(unsafe.Pointer(w.window), c.String("delete-event"), C.handleDeleteEvent, winID)
 	C.signal_connect(unsafe.Pointer(w.window), c.String("focus-out-event"), C.handleFocusEvent, winID)
 	C.signal_connect(wv, c.String("load-changed"), C.handleLoadChanged, winID)
+	C.signal_connect(wv, c.String("decide-policy"), C.handleNavigationPolicy, winID)
+	C.signal_connect(wv, c.String("create"), C.handleWebViewCreate, winID)
 	C.signal_connect(wv, c.String("permission-request"), C.handlePermissionRequest, winID)
 	C.signal_connect(unsafe.Pointer(w.window), c.String("configure-event"), C.handleConfigureEvent, winID)
 

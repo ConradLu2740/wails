@@ -38,6 +38,9 @@
 
 @end
 
+bool navigationAllowed(unsigned int windowId, const char *uri);
+void dispatchPlatformNavigation(unsigned int windowId, const char *uri, const char *origin, int kind);
+
 
 // Glass effect style constants. These match the Go MacLiquidGlassStyle
 // constants and are shared with the build-guarded implementations in
