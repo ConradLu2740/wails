@@ -96,6 +96,11 @@ type WebviewWindowOptions struct {
 	// URL is the URL to load in the window.
 	URL string
 
+	// NavigationHandler receives external top-level navigations, new-window
+	// requests, and external URI scheme launches after the native event has
+	// been cancelled or marked handled.
+	NavigationHandler NavigationEventHandler
+
 	// DisableResize will disable the ability to resize the window.
 	DisableResize bool
 

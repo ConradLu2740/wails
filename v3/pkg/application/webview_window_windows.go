@@ -68,7 +68,10 @@ type windowsWebviewWindow struct {
 	// webview cannot be queried at that point (its COM objects are dead),
 	// so the last host-requested navigation is the only reliable record.
 	// Main-thread only, like the rest of the webview state.
-	lastNavigatedURL string
+	lastNavigatedURL   string
+	expectedStartURL   string
+	navigationEvents   map[navigationEventKey]time.Time
+	navigationEventsMu sync.Mutex
 	// webviewRecoveryAttempts counts consecutive process-failure recoveries
 	// that have not yet produced a completed navigation. navigationCompleted
 	// resets it, so a recovery that works costs nothing; a controller that
@@ -2587,6 +2590,8 @@ func (w *windowsWebviewWindow) setupChromium(recovering bool) (ready bool) {
 	chromium.ContainsFullScreenElementChangedCallback = w.fullscreenChanged
 	chromium.NavigationStartingCallback = w.navigationStarting
 	chromium.NavigationCompletedCallback = w.navigationCompleted
+	chromium.NewWindowRequestedCallback = w.newWindowRequested
+	chromium.LaunchingExternalUriSchemeCallback = w.launchingExternalUriScheme
 	chromium.AcceleratorKeyCallback = w.processKeyBinding
 	chromium.MoveFocusRequestedCallback = w.moveFocusRequested
 	chromium.ProcessFailedCallback = w.processFailed
@@ -2810,6 +2815,7 @@ func (w *windowsWebviewWindow) navigateInitialPage() {
 		if err != nil {
 			globalApplication.handleFatalError(err)
 		}
+		w.expectedStartURL = startURL
 		w.setURL(startURL)
 	}
 
@@ -2834,8 +2840,20 @@ func (w *windowsWebviewWindow) flash(enabled bool) {
 	w32.FlashWindow(w.hwnd, enabled)
 }
 
-func (w *windowsWebviewWindow) navigationStarting(_ *edge.ICoreWebView2) {
+func (w *windowsWebviewWindow) navigationStarting(sender *edge.ICoreWebView2, args *edge.ICoreWebView2NavigationStartingEventArgs) {
 	w.setNonClientHitTestRegions(nil)
+	uri, err := args.GetUri()
+	if err != nil {
+		_ = args.PutCancel(true)
+		return
+	}
+	if w.parent.options.HTML != "" || w.expectedStartURL == "" || sameOriginTuple(w.expectedStartURL, uri) {
+		return
+	}
+	navigationID, _ := args.GetNavigationID()
+	origin, _ := sender.GetSource()
+	_ = args.PutCancel(true)
+	w.dispatchNavigationEvent(NavigationTopLevel, uri, origin, navigationID)
 }
 
 func (w *windowsWebviewWindow) navigationCompleted(

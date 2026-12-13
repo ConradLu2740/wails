@@ -9,6 +9,7 @@ var openCmd = func(target string) *exec.Cmd {
 }
 
 func open(target string) error {
+	notePlatformOpen()
 	cmd := openCmd(target)
 	if err := cmd.Start(); err != nil {
 		return err

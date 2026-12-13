@@ -83,6 +83,9 @@ func NewMessageProcessor(logger *slog.Logger) *MessageProcessor {
 }
 
 func (m *MessageProcessor) HandleRuntimeCallWithIDs(ctx context.Context, req *RuntimeRequest) (resp any, err error) {
+	if req.Object == browserRequest {
+		return nil, errs.NewInvalidRuntimeCallErrorf("Browser runtime calls are disabled")
+	}
 	defer func() {
 		if handlePanic() {
 			// TODO: return panic error itself?

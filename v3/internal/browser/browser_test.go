@@ -13,7 +13,7 @@ func TestOpen_Success(t *testing.T) {
 	openCmd = func(_ string) *exec.Cmd { return exec.Command(os.Args[0], "-test.run=^$") }
 	t.Cleanup(func() { openCmd = orig })
 
-	if err := OpenURL("https://example.com"); err != nil {
+	if err := open("https://example.com"); err != nil {
 		t.Errorf("OpenURL unexpected error: %v", err)
 	}
 	if err := OpenFile("some/file"); err != nil {

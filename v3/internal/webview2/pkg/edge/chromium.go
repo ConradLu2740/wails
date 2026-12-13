@@ -73,6 +73,8 @@ type Chromium struct {
 	cursorChanged                    *iCoreWebView2CursorChangedEventHandler
 	navigationStarting               *ICoreWebView2NavigationStartingEventHandler
 	navigationCompleted              *ICoreWebView2NavigationCompletedEventHandler
+	newWindowRequested               *ICoreWebView2NewWindowRequestedEventHandler
+	launchingExternalUriScheme       *ICoreWebView2LaunchingExternalUriSchemeEventHandler
 	processFailed                    *ICoreWebView2ProcessFailedEventHandler
 
 	environment            *ICoreWebView2Environment
@@ -95,8 +97,10 @@ type Chromium struct {
 	MessageCallback                          func(message string, sender *ICoreWebView2, args *ICoreWebView2WebMessageReceivedEventArgs)
 	MessageWithAdditionalObjectsCallback     func(message string, sender *ICoreWebView2, args *ICoreWebView2WebMessageReceivedEventArgs)
 	WebResourceRequestedCallback             func(request *ICoreWebView2WebResourceRequest, args *ICoreWebView2WebResourceRequestedEventArgs)
-	NavigationStartingCallback               func(sender *ICoreWebView2)
+	NavigationStartingCallback               func(sender *ICoreWebView2, args *ICoreWebView2NavigationStartingEventArgs)
 	NavigationCompletedCallback              func(sender *ICoreWebView2, args *ICoreWebView2NavigationCompletedEventArgs)
+	NewWindowRequestedCallback               func(sender *ICoreWebView2, args *ICoreWebView2NewWindowRequestedEventArgs)
+	LaunchingExternalUriSchemeCallback       func(sender *ICoreWebView2, args *ICoreWebView2LaunchingExternalUriSchemeEventArgs)
 	ProcessFailedCallback                    func(sender *ICoreWebView2, args *ICoreWebView2ProcessFailedEventArgs)
 	ContainsFullScreenElementChangedCallback func(sender *ICoreWebView2, args *ICoreWebView2ContainsFullScreenElementChangedEventArgs)
 	AcceleratorKeyCallback                   func(uint) bool
@@ -140,6 +144,8 @@ func NewChromium() *Chromium {
 	e.cursorChanged = newICoreWebView2CursorChangedEventHandler(e)
 	e.navigationStarting = newICoreWebView2NavigationStartingEventHandler(e)
 	e.navigationCompleted = newICoreWebView2NavigationCompletedEventHandler(e)
+	e.newWindowRequested = newICoreWebView2NewWindowRequestedEventHandler(e)
+	e.launchingExternalUriScheme = newICoreWebView2LaunchingExternalUriSchemeEventHandler(e)
 	e.processFailed = newICoreWebView2ProcessFailedEventHandler(e)
 	e.containsFullScreenElementChanged = newICoreWebView2ContainsFullScreenElementChangedEventHandler(e)
 	/*
@@ -174,6 +180,8 @@ func (e *Chromium) ShuttingDown() {
 	e.WebResourceRequestedCallback = nil
 	e.NavigationStartingCallback = nil
 	e.NavigationCompletedCallback = nil
+	e.NewWindowRequestedCallback = nil
+	e.LaunchingExternalUriSchemeCallback = nil
 	e.ProcessFailedCallback = nil
 	e.ContainsFullScreenElementChangedCallback = nil
 	e.AcceleratorKeyCallback = nil
@@ -677,6 +685,14 @@ func (e *Chromium) initializeController(controller *ICoreWebView2Controller) uin
 	if err != nil {
 		return e.initializationFailed(err)
 	}
+	err = e.webview.AddNewWindowRequested(e.newWindowRequested, &token)
+	if err != nil {
+		return e.initializationFailed(err)
+	}
+	err = e.webview.AddLaunchingExternalUriScheme(e.launchingExternalUriScheme, &token)
+	if err != nil {
+		return e.initializationFailed(err)
+	}
 	err = e.webview.AddNavigationCompleted(e.navigationCompleted, &token)
 	if err != nil {
 		return e.initializationFailed(err)
@@ -984,9 +1000,23 @@ func boolToInt(input bool) int {
 	return 0
 }
 
-func (e *Chromium) NavigationStarting(sender *ICoreWebView2, _ *IUnknown) uintptr {
+func (e *Chromium) NavigationStarting(sender *ICoreWebView2, args *ICoreWebView2NavigationStartingEventArgs) uintptr {
 	if !e.shuttingDown && e.NavigationStartingCallback != nil {
-		e.NavigationStartingCallback(sender)
+		e.NavigationStartingCallback(sender, args)
+	}
+	return 0
+}
+
+func (e *Chromium) NewWindowRequested(sender *ICoreWebView2, args *ICoreWebView2NewWindowRequestedEventArgs) uintptr {
+	if !e.shuttingDown && e.NewWindowRequestedCallback != nil {
+		e.NewWindowRequestedCallback(sender, args)
+	}
+	return 0
+}
+
+func (e *Chromium) LaunchingExternalUriScheme(sender *ICoreWebView2, args *ICoreWebView2LaunchingExternalUriSchemeEventArgs) uintptr {
+	if !e.shuttingDown && e.LaunchingExternalUriSchemeCallback != nil {
+		e.LaunchingExternalUriSchemeCallback(sender, args)
 	}
 	return 0
 }

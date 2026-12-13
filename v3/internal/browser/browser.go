@@ -3,7 +3,7 @@ package browser
 
 // OpenURL opens the named URL in the default browser.
 func OpenURL(url string) error {
-	return open(url)
+	return openWithHook(url)
 }
 
 // OpenFile opens the named file in the default browser or file handler.
